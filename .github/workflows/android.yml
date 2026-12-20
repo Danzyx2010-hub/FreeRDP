@@ -1,0 +1,45 @@
+name: FreeRDP Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android dependencies
+        run: |
+          sdkmanager "platforms;android-37"
+          sdkmanager "build-tools;37.0.0"
+          sdkmanager "ndk;29.0.13113456"
+          sdkmanager "cmake;4.1.2"
+
+      - name: Build FreeRDP APK
+        working-directory: client/Android/Studio
+        run: |
+          chmod +x gradlew
+          ./gradlew :aFreeRDP:assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FreeRDP-Android-APK
+          path: client/Android/Studio/aFreeRDP/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
